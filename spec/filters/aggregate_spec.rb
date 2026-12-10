@@ -389,6 +389,28 @@ describe LogStash::Filters::Aggregate do
     end
   end
 
+  context "timeout_timestamp_field option is defined and the field is unusable, " do
+    let(:agg_filter) { setup_filter({ "task_id" => "%{ppm_id}", "code" => "map['sql_duration'] ||= 0; map['sql_duration'] += event.get('duration')", "timeout_timestamp_field" => "my_timestamp", "push_map_as_event_on_timeout" => true, "timeout" => 120 }) }
+
+    describe "when the field is missing from the event, " do
+      it "should log a warning and fall back to system time instead of raising" do
+        expect(agg_filter.logger).to receive(:warn).with(a_string_including("my_timestamp", "missing"), anything).at_least(:once)
+        expect { agg_filter.filter(event({"ppm_id" => "1", "duration" => 2})) }.not_to raise_error
+        expect { agg_filter.filter(event({"ppm_id" => "1", "duration" => 3})) }.not_to raise_error
+        expect(aggregate_maps["%{ppm_id}"]["1"].map["sql_duration"]).to eq(5)
+      end
+    end
+
+    describe "when the field is not a timestamp, " do
+      it "should log a warning and fall back to system time instead of raising" do
+        expect(agg_filter.logger).to receive(:warn).with(a_string_including("my_timestamp", "String"), anything).at_least(:once)
+        expect { agg_filter.filter(event({"ppm_id" => "1", "duration" => 2, "my_timestamp" => "2018-01-31T00:00:00Z"})) }.not_to raise_error
+        expect { agg_filter.filter(event({"ppm_id" => "1", "duration" => 3, "my_timestamp" => "2018-01-31T00:00:00Z"})) }.not_to raise_error
+        expect(aggregate_maps["%{ppm_id}"]["1"].map["sql_duration"]).to eq(5)
+      end
+    end
+  end
+
   context "custom timeout on map_meta, " do
     describe "when map_meta.timeout=0, " do
       it "should push a new aggregated event immediately" do
