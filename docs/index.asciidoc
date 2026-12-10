@@ -607,6 +607,8 @@ It lets to generate aggregated events based on timeout on old logs, where system
 
 Warning : so that this option works fine, it must be set on first aggregate filter.
 
+If the configured field is missing from an event, or doesn't contain a timestamp, a warning is logged and the system current time is used for this event.
+
 Example:
 [source,ruby]
     filter {

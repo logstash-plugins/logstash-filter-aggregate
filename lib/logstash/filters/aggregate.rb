@@ -483,8 +483,16 @@ class LogStash::Filters::Aggregate < LogStash::Filters::Base
 
   # compute and return "reference" timestamp to compute timeout :
   # by default "system current time" or event timestamp if timeout_timestamp_field option is defined
+  # If the timeout_timestamp_field is missing from the event, or doesn't hold a timestamp, system current time is used
   def reference_timestamp(event)
-    return (@timeout_timestamp_field) ? event.get(@timeout_timestamp_field).time : Time.now
+    return Time.now unless @timeout_timestamp_field
+
+    value = event.get(@timeout_timestamp_field)
+    return value.time if value.is_a?(LogStash::Timestamp)
+
+    reason = value.nil? ? "is missing from the event" : "doesn't contain a timestamp (found #{value.class})"
+    @logger.warn("Aggregate timeout_timestamp_field '#{@timeout_timestamp_field}' #{reason}, using system current time instead", :task_id_pattern => @task_id)
+    return Time.now
   end
 
   # update "aggregate_maps" metric, with aggregate maps count associated to configured taskid pattern 

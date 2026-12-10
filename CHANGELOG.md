@@ -1,3 +1,6 @@
+## 2.11.1
+  - fix: when `timeout_timestamp_field` is missing from an event or isn't a timestamp, log a warning and use system current time instead of crashing the pipeline with a `NoMethodError` [#121](https://github.com/logstash-plugins/logstash-filter-aggregate/issues/121)
+
 ## 2.11.0
   - new feature: log a warning message when the number of tasks stored in memory exceeds the configured threshold (#125)
 
